@@ -1,7 +1,7 @@
 {
-  "name": "Train with William",
-  "short_name": "Training",
-  "description": "Your training plan, workout log and session booking with William Farparan.",
+  "name": "APEX Coach",
+  "short_name": "APEX Coach",
+  "description": "Your training plan, workout log, progress and session booking.",
   "start_url": "/client.html",
   "scope": "/client.html",
   "display": "standalone",

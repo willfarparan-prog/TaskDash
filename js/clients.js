@@ -351,7 +351,7 @@ function clientAppSectionHTML(c) {
 }
 function clientAppMessage(c) {
   const first = String(c.name).split(/\s+/)[0];
-  return `Hi ${first}! Here's your training app: your program, a log for your weights, your progress, and booking with me.\n\n${clientAppUrl(c)}\n\nOpen it on your phone and add it to your home screen (iPhone: Share → Add to Home Screen). This link is just for you, so please don't share it.`;
+  return `Hi ${first}! Here's your APEX Coach app: your program, a log for your weights, your progress, and booking with me.\n\n${clientAppUrl(c)}\n\nOpen it on your phone and add it to your home screen (iPhone: Share → Add to Home Screen). This link is just for you, so please don't share it.`;
 }
 async function setClientApp(c, action) {
   try {
@@ -467,7 +467,7 @@ async function clientProfileAction(e) {
   if (a === "app-text")
     window.location.href = `sms:${encodeURIComponent(String(c.phone).replace(/[^\d+]/g, ""))}&body=${encodeURIComponent(clientAppMessage(c))}`;
   if (a === "app-email")
-    window.location.href = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Your training app")}&body=${encodeURIComponent(clientAppMessage(c))}`;
+    window.location.href = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Your APEX Coach app")}&body=${encodeURIComponent(clientAppMessage(c))}`;
   if (a === "new-program") openProgramDialog(c);
   if (a === "open-program") {
     go("programs");

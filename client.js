@@ -617,11 +617,11 @@ function bookHTML() {
         : ""
     }${
       b.slot
-        ? `<form class="card stack confirm" data-form="book"><span class="kicker">CONFIRM</span><h3>${esc(fmtDay(b.slot.startsAt))} · ${esc(fmtTime(b.slot.startsAt))}</h3><label>What's it for?<select name="reason" required>${(b.settings.reasons || ["Personal training session"]).map((r) => `<option ${/personal training/i.test(r) ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></label><label>Anything William should know? <small>optional</small><textarea name="notes" maxlength="1000" placeholder="Goals for the session, how you're feeling…"></textarea></label><button class="btn primary wide" id="bookBtn">Book ${esc(fmtTime(b.slot.startsAt))}</button><p class="muted small">Booking as ${esc(d.client.name)}${b.settings.location ? ` · ${esc(b.settings.location)}` : ""}</p></form>`
+        ? `<form class="card stack confirm" data-form="book"><span class="kicker">CONFIRM</span><h3>${esc(fmtDay(b.slot.startsAt))} · ${esc(fmtTime(b.slot.startsAt))}</h3><label>What's it for?<select name="reason" required>${(b.settings.reasons || ["Personal training session"]).map((r) => `<option ${/personal training/i.test(r) ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></label><label>Anything William should know? <small>optional</small><textarea name="notes" maxlength="1000" placeholder="Goals for the session, how you're feeling…"></textarea></label><button class="btn primary wide" id="bookBtn">Book ${esc(fmtTime(b.slot.startsAt))}</button><p class="muted small">Booking as ${esc(d.client.name)}</p></form>`
         : ""
     }`;
   }
-  return `<section class="hello"><span class="kicker">BOOK A SESSION</span><h1>Find a time</h1>${b.settings ? `<p class="muted">${esc(b.settings.sessionMinutes || 60)} min · Pacific time${b.settings.location ? ` · ${esc(b.settings.location)}` : ""}</p>` : ""}</section>${mine}${picker}`;
+  return `<section class="hello"><span class="kicker">BOOK A SESSION</span><h1>Find a time</h1>${b.settings ? `<p class="muted">${esc(b.settings.sessionMinutes || 60)} min · Pacific time</p>` : ""}</section>${mine}${picker}`;
 }
 
 async function loadAvailability() {
