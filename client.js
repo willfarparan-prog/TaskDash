@@ -24,28 +24,40 @@ const app = {
 document.addEventListener("DOMContentLoaded", init);
 
 // ---------- start-up ----------
+function keyIn(text) {
+  return /[#?&]k=([A-Za-z0-9_-]{32,64})/.exec(text || "")?.[1] || "";
+}
 function readKey() {
-  const fromHash = /[#&]k=([A-Za-z0-9_-]{32,64})/.exec(location.hash)?.[1];
+  // A link carries the key as #k= (what William sends) or ?k= (what the app
+  // keeps in the address); a link just opened wins over the saved one.
+  const fromLink = keyIn(location.hash) || keyIn(location.search);
   let stored = "";
   try {
     stored = localStorage.getItem(KEY_STORE) || "";
   } catch {}
-  const key = fromHash || stored;
-  if (fromHash && fromHash !== stored)
+  const key = fromLink || stored;
+  if (fromLink && fromLink !== stored)
     try {
-      localStorage.setItem(KEY_STORE, fromHash);
+      localStorage.setItem(KEY_STORE, fromLink);
     } catch {}
-  // Keep the key in the address so "Add to Home Screen" saves a link that
-  // still opens this client's app (iPhone home-screen apps have their own
-  // storage and start from the saved address).
-  if (key && !fromHash) history.replaceState(null, "", `#k=${key}`);
+  // Keep the key in the address as ?k= so "Add to Home Screen" on iPhone
+  // saves a link that still opens this client's app: home-screen apps there
+  // have their own storage and start from the saved address, and the query
+  // part is always kept. (Referrer-Policy is no-referrer, so it never leaks.)
+  const want = `${location.pathname}?k=${key}`;
+  if (key && `${location.pathname}${location.search}${location.hash}` !== want)
+    history.replaceState(null, "", want);
   return key;
 }
 
 function isIOS() {
+  const ua = navigator.userAgent;
   return (
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    /iPhone|iPad|iPod/.test(ua) ||
+    // iPads ask for the desktop site and look like a Mac with a touchscreen.
+    (!/Android/.test(ua) &&
+      navigator.platform === "MacIntel" &&
+      navigator.maxTouchPoints > 1)
   );
 }
 function isStandalone() {
@@ -66,9 +78,15 @@ async function init() {
   }
   // Opening a different personal link in the same tab switches to it.
   addEventListener("hashchange", () => {
-    const k = /[#&]k=([A-Za-z0-9_-]{32,64})/.exec(location.hash)?.[1];
+    const k = keyIn(location.hash);
     if (k && k !== app.key) location.reload();
   });
+  // Home-screen apps resume where they left off instead of reloading, so
+  // pull fresh numbers (William's session logs, program edits) on return.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshQuietly();
+  });
+  addEventListener("pageshow", (e) => e.persisted && refreshQuietly());
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     app.installPrompt = e;
@@ -93,6 +111,7 @@ async function init() {
 async function loadData() {
   try {
     app.data = await api("me");
+    app.loadedAt = Date.now();
     $("#meBadge").textContent = initials(app.data.client.name);
     $("#meBadge").hidden = false;
     $("#tabs").hidden = false;
@@ -101,6 +120,26 @@ async function loadData() {
     else
       $("#view").innerHTML =
         `<section class="card center"><h2>Couldn't load your training</h2><p class="muted">${esc(err.message)}</p><button class="btn primary" data-act="reload">Try again</button></section>`;
+  }
+}
+
+// A background refresh: re-draws only if something changed, never while the
+// client is typing, and stays silent when the phone is offline.
+async function refreshQuietly() {
+  if (!app.key || !app.data || app.refreshing) return;
+  if (Date.now() - (app.loadedAt || 0) < 30000) return;
+  app.refreshing = true;
+  try {
+    const fresh = await api("me");
+    app.loadedAt = Date.now();
+    if (JSON.stringify(fresh) === JSON.stringify(app.data)) return;
+    app.data = fresh;
+    const typing = document.activeElement?.matches?.("input, textarea, select");
+    if (!typing) render();
+  } catch (err) {
+    if (err.status === 401) renderNoKey(err.message);
+  } finally {
+    app.refreshing = false;
   }
 }
 
@@ -631,9 +670,15 @@ async function loadAvailability() {
     const res = await fetch("/api/calendar-manual?resource=availability", {
       headers: { Accept: "application/json" },
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    // Server-side trouble (e.g. William's calendar connection) isn't the
+    // client's to fix: point them to William instead of the raw error.
     if (!res.ok)
-      throw new Error(data.error || "Open times couldn't be loaded.");
+      throw new Error(
+        res.status >= 500
+          ? "Online booking is down for a moment. Message William to set up a time, or try again later."
+          : data.error || "Open times couldn't be loaded.",
+      );
     b.days = data.days || [];
     b.settings = data.settings || {};
     b.paused = !!data.paused;
@@ -846,8 +891,7 @@ async function onSubmit(e) {
     try {
       localStorage.setItem(KEY_STORE, key);
     } catch {}
-    location.hash = `k=${key}`;
-    location.reload();
+    location.replace(`${location.pathname}?k=${key}`);
   }
   if (kind === "start") {
     const v = new FormData(form);
